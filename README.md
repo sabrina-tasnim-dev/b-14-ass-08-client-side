@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StudioSpace — Creative Workspace Marketplace
 
-## Getting Started
+StudioSpace is a peer-to-peer creative workspace marketplace where creators can discover, explore, and book professional studios for photography, filmmaking, podcasting, music production, and other creative activities.
 
-First, run the development server:
+**Live Website:** [Add Production URL]
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Key Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Explore Studios:** Browse creative workspaces with studio categories, locations, hourly rates, and ratings.
+- **Studio Details:** View studio information, images, amenities, host details, and reviews.
+- **Authentication:** Register and log in using email/password and Google authentication.
+- **Studio Management:** Hosts can add, update, and delete their studio listings.
+- **Booking System:** Users can reserve studio spaces and manage their bookings.
+- **Responsive Design:** Optimized interface for desktop, tablet, and mobile devices.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Technology Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Next.js (App Router)
+- React
+- TypeScript / JavaScript
+- Tailwind CSS
+- Better Auth
+- MongoDB
+- Express.js
+- JWT Authentication
 
-## Learn More
+## Local Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Clone the repository:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   git clone [CLIENT_REPOSITORY_URL]
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. Navigate to the project directory:
 
-## Deploy on Vercel
+   ```bash
+   cd [CLIENT_FOLDER]
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. Install dependencies:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npm install
+   ```
+
+4. Configure the required environment variables in `.env.local` according to the application configuration.
+
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+6. Open http://localhost:3000 in your browser.
+
+## Examiner Test Credentials
+
+- **Admin Email:** [Add if available]
+- **Admin Password:** [Add if available]
+- **User Email:** [Add if available]
+- **User Password:** [Add if available]
+
+## Project Structure
+
+The application uses the Next.js App Router architecture with separate components, pages, authentication utilities, and API integration modules.
+
+## Important Notes
+
+- Never commit environment files or secret credentials.
+- The backend server must be configured and running for API-dependent features.
+- Use the deployed backend URL when testing the production application.

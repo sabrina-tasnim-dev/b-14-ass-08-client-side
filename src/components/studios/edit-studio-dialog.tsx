@@ -60,7 +60,6 @@ type FormErrors = {
 }
 
 type UpdateStudioPayload = {
-  _id: string
   title: string
   category: StudioCategory
   location: string
@@ -244,7 +243,13 @@ function Field({
   )
 }
 
-export function EditStudioDialog({ studio }: { studio: Studio }) {
+export function EditStudioDialog({
+  studio,
+  onUpdated,
+}: {
+  studio: Studio
+  onUpdated?: () => void
+}) {
   const router = useRouter()
 
   console.log(studio)
@@ -349,7 +354,6 @@ export function EditStudioDialog({ studio }: { studio: Studio }) {
     if (!category) return
 
     const payload: UpdateStudioPayload = {
-      _id: studio.id,
       title: values.title.trim(),
       category,
       location: values.location.trim(),
@@ -395,6 +399,7 @@ export function EditStudioDialog({ studio }: { studio: Studio }) {
       toast.success("Studio updated successfully!")
       setOpen(false)
       router.refresh()
+      onUpdated?.()
     } catch (error) {
       console.error(error)
       toast.error(
