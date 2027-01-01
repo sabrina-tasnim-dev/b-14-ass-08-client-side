@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { studioCategories } from "@/data/studios"
 import type { Studio, StudioCategory } from "@/types/studio"
+import { API_BASE_URL } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -282,7 +283,7 @@ export function AddStudioForm() {
     })
 
     try{
-      const res=await fetch("http://localhost:5000/add-studio",{
+      const res=await fetch(`${API_BASE_URL}/add-studio`,{
 method:"POST",
 headers:{
   "Content-Type":"application/json",

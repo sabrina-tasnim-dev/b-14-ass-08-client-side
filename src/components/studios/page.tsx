@@ -3,10 +3,11 @@
 import { Studio } from "@/types/studio";
 import { StudioGrid } from "./studio-grid";
 import { studios } from "@/data/studios";
+import { API_BASE_URL } from "@/lib/api";
 
 const StudiosPage = async() => {
 
-    const res=await fetch('http://localhost:5000/studios')
+    const res=await fetch(`${API_BASE_URL}/studios`)
     const data=await res.json()
     console.log(data)
 

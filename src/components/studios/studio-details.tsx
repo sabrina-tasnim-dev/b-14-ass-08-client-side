@@ -18,6 +18,7 @@ import { StudioGallery } from "@/components/studios/studio-gallery"
 import { StudioNotFound } from "@/components/studios/studio-not-found"
 import { Button } from "@/components/ui/button"
 import type { Studio } from "@/types/studio"
+import { API_BASE_URL } from "@/lib/api"
 
 type StudioDetailsProps = {
   id: string
@@ -42,7 +43,7 @@ export default function StudioDetails({ id }: StudioDetailsProps) {
       setMissing(false)
 
       try {
-        const res = await fetch(`http://localhost:5000/studio/${id}`)
+        const res = await fetch(`${API_BASE_URL}/studio/${id}`)
 
         if (res.status === 404) {
           setMissing(true)

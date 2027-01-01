@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { studioCategories } from "@/data/studios";
 import { Section, SectionHeading } from "@/components/home/section";
 import type { Studio } from "@/types/studio";
+import { API_BASE_URL } from "@/lib/api";
 import {
   CATEGORY_ALL,
   defaultFilters,
@@ -66,7 +67,7 @@ const [error,setError]=useState("");
 useEffect(() => {
   const fetchStudios = async () => {
     try {
-      const res = await fetch("http://localhost:5000/studios");
+      const res = await fetch(`${API_BASE_URL}/studios`);
 
       if (!res.ok) {
         throw new Error("Failed to fetch studios");
