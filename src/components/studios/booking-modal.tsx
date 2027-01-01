@@ -5,6 +5,38 @@ import { useEffect, useState, type FormEvent } from "react"
 import { CalendarDays, Clock, X } from "lucide-react"
 import type { Studio } from "@/types/studio"
 
+function parseTimeToMinutes(value: string): number | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  const match =
+    /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?(?:\s*([ap](?:\.?m\.?)?))?$/i.exec(
+      trimmed
+    )
+  if (!match) return null
+
+  const hours = Number(match[1])
+  const minutes = Number(match[2])
+  const meridiem = match[3] ? match[3].replace(/\./g, "").toUpperCase() : ""
+
+  if (minutes > 59) return null
+
+  if (meridiem) {
+    if (hours < 1 || hours > 12) return null
+    const normalizedHours = hours % 12 + (meridiem === "PM" ? 12 : 0)
+    return normalizedHours * 60 + minutes
+  }
+
+  if (hours > 23) return null
+  return hours * 60 + minutes
+}
+
+function formatHours(hours: number): string {
+  return Number.isInteger(hours)
+    ? String(hours)
+    : String(Number(hours.toFixed(2)))
+}
+
 export default function BookingModal({ studio }: { studio: Studio }) {
   
   const [isOpen, setIsOpen] = useState(false)
@@ -36,26 +68,21 @@ export default function BookingModal({ studio }: { studio: Studio }) {
     }
   }, [isOpen])
 
-  const start = startTime
-    ? startTime.split(":").reduce(
-        (total, value) => total * 60 + Number(value),
-        0
-      )
-    : 0
+  const startMinutes = parseTimeToMinutes(startTime)
+  const endMinutes = parseTimeToMinutes(endTime)
 
-  const end = endTime
-    ? endTime.split(":").reduce(
-        (total, value) => total * 60 + Number(value),
-        0
-      )
-    : 0
+  const isRangeInvalid =
+    startMinutes !== null && endMinutes !== null && endMinutes <= startMinutes
 
   const totalHours =
-    startTime && endTime && end > start
-      ? (end - start) / 60
+    startMinutes !== null && endMinutes !== null && endMinutes > startMinutes
+      ? (endMinutes - startMinutes) / 60
       : 0
 
   const totalPrice = totalHours * studio.hourlyRate
+
+  const canContinue =
+    Boolean(date) && Boolean(startTime) && Boolean(endTime) && totalHours > 0
 
   const handleBooking = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -181,7 +208,7 @@ export default function BookingModal({ studio }: { studio: Studio }) {
                 </div>
               </div>
 
-              {startTime && endTime && end <= start && (
+              {isRangeInvalid && (
                 <p className="text-sm text-destructive">
                   End time must be later than start time.
                 </p>
@@ -190,7 +217,7 @@ export default function BookingModal({ studio }: { studio: Studio }) {
               <div className="rounded-lg bg-muted p-4">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
-                    ${studio.hourlyRate} × {totalHours} hours
+                    ${studio.hourlyRate} × {formatHours(totalHours)} hours
                   </span>
                   <span>${totalPrice.toFixed(2)}</span>
                 </div>
@@ -213,7 +240,7 @@ export default function BookingModal({ studio }: { studio: Studio }) {
 
               <button
                 type="submit"
-                disabled={!date || !totalHours}
+                disabled={!canContinue}
                 className="w-full rounded-md bg-foreground px-5 py-3 text-sm font-semibold text-background disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Continue
