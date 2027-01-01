@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { CalendarCheck,
@@ -17,9 +17,9 @@ import { CalendarCheck,
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { studios } from "@/data/studios"
-import { mockBookings } from "@/data/bookings"
+import type { Studio } from "@/types/studio"
 import type { Booking, BookingStatus } from "@/types/booking"
+import { API_BASE_URL } from "@/lib/api"
 import { Section, SectionHeading } from "@/components/home/section"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -125,7 +125,7 @@ function BookingCard({
   onCancel,
 }: {
   booking: Booking
-  studio: (typeof studios)[number]
+  studio: Studio
   onCancel: (booking: Booking) => void
 }) {
   const hours = bookingHours(booking)
@@ -219,9 +219,58 @@ function BookingCard({
 }
 
 export function MyBookings() {
-  const [bookings, setBookings] = useState<Booking[]>(mockBookings)
+  const [bookings, setBookings] = useState<Booking[]>([])
+  const [studios, setStudios] = useState<Studio[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
   const [filter, setFilter] = useState<StatusFilter>("All")
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null)
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true)
+      setError("")
+
+      try {
+        const [bookingsRes, studiosRes] = await Promise.all([
+          fetch("/api/bookings"),
+          fetch(`${API_BASE_URL}/studios`),
+        ])
+
+        if (bookingsRes.status === 401) {
+          setError("Sign in to view your bookings.")
+          return
+        }
+
+        if (!bookingsRes.ok) {
+          throw new Error("Failed to load bookings")
+        }
+
+        const bookingData: Booking[] = await bookingsRes.json()
+        setBookings(bookingData)
+
+        if (!studiosRes.ok) {
+          throw new Error("Failed to load studios")
+        }
+
+        const studioData: (Studio & { _id?: string })[] =
+          await studiosRes.json()
+
+        setStudios(
+          studioData.map((studio) => ({
+            ...studio,
+            id: studio.id ?? studio._id ?? "",
+          })),
+        )
+      } catch {
+        setError("Failed to load your bookings. Please try again.")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
 
   const counts = useMemo(
     () => ({
@@ -282,6 +331,15 @@ export function MyBookings() {
       </div>
 
       <Section>
+        {loading ? (
+          <p role="status" className="py-10 text-center">
+            Loading bookings...
+          </p>
+        ) : error ? (
+          <p role="alert" className="py-10 text-center">
+            {error}
+          </p>
+        ) : (
         <div className="flex flex-col gap-6">
           {/* Summary cards */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
@@ -389,6 +447,7 @@ export function MyBookings() {
             </div>
           )}
         </div>
+        )}
       </Section>
 
       <ConfirmDialog

@@ -2,7 +2,9 @@
 "use client"
 
 import { useEffect, useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import { CalendarDays, Clock, X } from "lucide-react"
+import { toast } from "sonner"
 import type { Studio } from "@/types/studio"
 
 function parseTimeToMinutes(value: string): number | null {
@@ -38,12 +40,13 @@ function formatHours(hours: number): string {
 }
 
 export default function BookingModal({ studio }: { studio: Studio }) {
-  
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const [date, setDate] = useState("")
   const [startTime, setStartTime] = useState("")
   const [endTime, setEndTime] = useState("")
   const [message, setMessage] = useState("")
+  const [submitting, setSubmitting] = useState(false)
 
   const today = new Date().toISOString().split("T")[0]
 
@@ -54,6 +57,7 @@ export default function BookingModal({ studio }: { studio: Studio }) {
       if (event.key === "Escape") {
         setIsOpen(false)
         setMessage("")
+        setSubmitting(false)
       }
     }
 
@@ -84,17 +88,50 @@ export default function BookingModal({ studio }: { studio: Studio }) {
   const canContinue =
     Boolean(date) && Boolean(startTime) && Boolean(endTime) && totalHours > 0
 
-  const handleBooking = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-
-    setMessage(
-      "Your booking details are ready! Booking submission will be available soon."
-    )
-  }
-
   const closeModal = () => {
     setIsOpen(false)
     setMessage("")
+    setSubmitting(false)
+  }
+
+  const handleBooking = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+
+    if (!canContinue || submitting) return
+
+    setSubmitting(true)
+
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studioId: studio.id, date, startTime, endTime }),
+      })
+
+      const data = await res.json().catch(() => null)
+
+      if (!res.ok) {
+        const errorMessage =
+          (typeof data?.message === "string" && data.message) ||
+          "Failed to create booking."
+        setMessage(errorMessage)
+        toast.error(errorMessage)
+        return
+      }
+
+      toast.success("Booking confirmed!", {
+        description: `${studio.title} — ${date}, ${startTime} – ${endTime}`,
+      })
+
+      closeModal()
+      router.push("/my-bookings")
+    } catch {
+      const errorMessage = "Something went wrong. Please try again."
+      setMessage(errorMessage)
+      toast.error(errorMessage)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -240,10 +277,10 @@ export default function BookingModal({ studio }: { studio: Studio }) {
 
               <button
                 type="submit"
-                disabled={!canContinue}
+                disabled={!canContinue || submitting}
                 className="w-full rounded-md bg-foreground px-5 py-3 text-sm font-semibold text-background disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Continue
+                {submitting ? "Booking..." : "Continue"}
               </button>
             </form>
           </div>
