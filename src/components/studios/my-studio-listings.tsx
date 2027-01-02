@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Eye,
   MapPin,
-  Pencil,
   Plus,
   Search,
   Star,
@@ -17,9 +16,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { studios, studioCategories } from "@/data/studios";
+import { studioCategories } from "@/data/studios";
 import type { Studio } from "@/types/studio";
 import { Section, SectionHeading } from "@/components/home/section";
+import { EditStudioDialog } from "@/components/studios/edit-studio-dialog";
 import { EmptyState } from "@/components/studios/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -84,9 +84,11 @@ function formatListedDate(isoDate: string): string {
 function ListingCard({
   studio,
   onDelete,
+  onUpdated,
 }: {
   studio: Studio;
   onDelete: (studio: Studio) => void;
+  onUpdated: () => void;
 }) {
   const status = statusFor(studio);
 
@@ -126,14 +128,18 @@ function ListingCard({
             </span>
             /hour
           </span>
-          <span className="flex items-center gap-1.5">
-            <Star className="size-3.5 fill-foreground text-foreground" />
-            {studio.rating}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" />
-            Listed {formatListedDate(studio.createdAt)}
-          </span>
+          {typeof studio.rating === "number" && (
+            <span className="flex items-center gap-1.5">
+              <Star className="size-3.5 fill-foreground text-foreground" />
+              {studio.rating}
+            </span>
+          )}
+          {studio.createdAt && (
+            <span className="flex items-center gap-1.5">
+              <CalendarDays className="size-3.5" />
+              Listed {formatListedDate(studio.createdAt)}
+            </span>
+          )}
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
@@ -144,13 +150,12 @@ function ListingCard({
             <Eye />
             View Details
           </Link>
-          <Link
-            href={`/studios/edit/${studio.id}`}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <Pencil />
-            Edit
-          </Link>
+          <EditStudioDialog
+            studio={studio}
+            onUpdated={onUpdated}
+            triggerLabel="Edit"
+            triggerSize="sm"
+          />
           <Button
             variant="destructive"
             size="sm"
@@ -166,12 +171,68 @@ function ListingCard({
   );
 }
 
+async function requestListings(): Promise<Studio[] | null> {
+  const res = await fetch("/api/studios");
+
+  if (res.status === 401) {
+    return null;
+  }
+
+  if (!res.ok) {
+    throw new Error("Failed to load studios");
+  }
+
+  return (await res.json()) as Studio[];
+}
+
 export function MyStudioListings() {
-  const [listings, setListings] = useState<Studio[]>(studios);
+  const [listings, setListings] = useState<Studio[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>(CATEGORY_ALL);
   const [sort, setSort] = useState<SortOrder>("newest");
   const [studioToDelete, setStudioToDelete] = useState<Studio | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const refreshListings = async () => {
+    try {
+      const data = await requestListings();
+
+      if (!data) {
+        setError("Sign in to view your studio listings.");
+        return;
+      }
+
+      setListings(data);
+    } catch {
+      // Keep the current list visible if a background refresh fails.
+    }
+  };
+
+  useEffect(() => {
+    const fetchListings = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const data = await requestListings();
+
+        if (!data) {
+          setError("Sign in to view your studio listings.");
+          return;
+        }
+
+        setListings(data);
+      } catch {
+        setError("Failed to load your listings. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchListings();
+  }, []);
 
   const visibleListings = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -186,8 +247,8 @@ export function MyStudioListings() {
 
     return filtered.sort((a, b) =>
       sort === "newest"
-        ? b.createdAt.localeCompare(a.createdAt)
-        : a.createdAt.localeCompare(b.createdAt),
+        ? (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
+        : (a.createdAt ?? "").localeCompare(b.createdAt ?? ""),
     );
   }, [listings, query, category, sort]);
 
@@ -200,18 +261,41 @@ export function MyStudioListings() {
     setSort("newest");
   };
 
-  const handleConfirmDelete = () => {
-    if (!studioToDelete) return;
+  const handleConfirmDelete = async () => {
+    if (!studioToDelete || isDeleting) return;
 
+    const deletedId = studioToDelete.id;
     const deletedTitle = studioToDelete.title;
-    setListings((current) =>
-      current.filter((item) => item.id !== studioToDelete.id),
-    );
-    toast.success(`"${deletedTitle}" removed from your listings`, {
-      description:
-        "Local demo only — your studio was removed from this page's state, not from any database.",
-    });
-    setStudioToDelete(null);
+    setIsDeleting(true);
+
+    try {
+      const res = await fetch(`/api/studios/${deletedId}`, {
+        method: "DELETE",
+      });
+
+      const data = (await res.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+
+      if (!res.ok) {
+        throw new Error(data?.message || "Failed to delete studio.");
+      }
+
+      setListings((current) =>
+        current.filter((item) => item.id !== deletedId),
+      );
+      toast.success(`"${deletedTitle}" deleted`, {
+        description: "The studio was removed from your listings and the database.",
+      });
+      setStudioToDelete(null);
+    } catch (err) {
+      console.error(err);
+      toast.error(
+        err instanceof Error ? err.message : "Something went wrong",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -238,6 +322,15 @@ export function MyStudioListings() {
       </div>
 
       <Section>
+        {loading ? (
+          <p role="status" className="py-10 text-center">
+            Loading listings...
+          </p>
+        ) : error ? (
+          <p role="alert" className="py-10 text-center">
+            {error}
+          </p>
+        ) : (
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:gap-4 sm:p-5">
             <div className="relative">
@@ -359,11 +452,13 @@ export function MyStudioListings() {
                   key={studio.id}
                   studio={studio}
                   onDelete={setStudioToDelete}
+                  onUpdated={refreshListings}
                 />
               ))}
             </div>
           )}
         </div>
+        )}
       </Section>
 
       <ConfirmDialog
@@ -376,7 +471,7 @@ export function MyStudioListings() {
             ? `Delete "${studioToDelete.title}"?`
             : "Delete listing?"
         }
-        description="This removes the listing from your local demo view only. No database record will be deleted."
+        description="This permanently deletes the studio from your listings and the database. This action cannot be undone."
         confirmLabel="Delete"
         cancelLabel="Cancel"
         onConfirm={handleConfirmDelete}

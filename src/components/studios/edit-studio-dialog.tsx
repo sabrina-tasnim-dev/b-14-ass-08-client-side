@@ -247,9 +247,13 @@ function Field({
 export function EditStudioDialog({
   studio,
   onUpdated,
+  triggerLabel = "Edit Studio",
+  triggerSize = "lg",
 }: {
   studio: Studio
   onUpdated?: () => void
+  triggerLabel?: string
+  triggerSize?: "sm" | "default" | "lg"
 }) {
   const router = useRouter()
 
@@ -430,11 +434,11 @@ export function EditStudioDialog({
       <Button
         type="button"
         variant="outline"
-        size="lg"
+        size={triggerSize}
         onClick={() => handleOpenChange(true)}
       >
         <Pencil />
-        Edit Studio
+        {triggerLabel}
       </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>

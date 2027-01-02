@@ -1,6 +1,7 @@
 import { headers } from "next/headers"
 import { ObjectId } from "mongodb"
 import { auth, db } from "@/lib/auth"
+import { getAuthUser } from "@/lib/api-auth"
 import type { Booking, BookingStatus } from "@/types/booking"
 
 type BookingDoc = {
@@ -71,9 +72,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const session = await auth.api.getSession({ headers: await headers() })
+    const user = await getAuthUser()
 
-    if (!session) {
+    if (!user) {
       return Response.json(
         { message: "You must be signed in to book a studio." },
         { status: 401 },
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
     }
 
     const doc = {
-      userId: session.user.id,
+      userId: user.id,
       studioId,
       date,
       startTime,
