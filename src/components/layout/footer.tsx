@@ -183,12 +183,6 @@ function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
           <p className="flex items-center gap-3 text-xs text-muted-foreground sm:text-sm">
             © {new Date().getFullYear()} StudioSpace. All rights reserved.
-            <Link
-              href="/terms"
-              className="transition-colors hover:text-foreground"
-            >
-              Terms &amp; Conditions
-            </Link>
           </p>
 
           <div className="flex items-center gap-2">
