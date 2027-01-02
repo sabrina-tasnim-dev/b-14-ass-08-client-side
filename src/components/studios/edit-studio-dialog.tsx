@@ -7,7 +7,6 @@ import { toast } from "sonner"
 
 import { studioCategories } from "@/data/studios"
 import type { Studio, StudioCategory, StudioHost } from "@/types/studio"
-import { API_BASE_URL } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -385,7 +384,7 @@ export function EditStudioDialog({
     setIsSaving(true)
 
     try {
-      const res = await fetch(`${API_BASE_URL}/studio/${studio.id}`, {
+      const res = await fetch(`/api/studios/${studio.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Eye, EyeOff, LogIn } from "lucide-react";
+import { Eye, EyeOff, Globe, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,6 +70,17 @@ const SignInPage = () => {
 
     toast.success("You have logged in successfully!");
     router.push("/");
+  };
+
+  const onGoogleSignIn = async () => {
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/",
+    });
+
+    if (error) {
+      toast.error(error.message ?? "Google sign-in failed.");
+    }
   };
 
   return (
@@ -140,6 +151,19 @@ const SignInPage = () => {
             <LogIn />
             {submitting ? "Signing in..." : "Sign in"}
           </Button>
+
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <p className="text-center text-xs text-muted-foreground">OR</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={onGoogleSignIn}
+            >
+              <Globe />
+              Continue with Google
+            </Button>
+          </div>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">

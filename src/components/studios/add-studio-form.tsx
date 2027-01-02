@@ -277,10 +277,6 @@ export function AddStudioForm() {
       fullAddress: values.fullAddress.trim(),
     }
 
-    toast.success("Your studio form is ready", {
-      description: `"${draft.title}" passed validation but has not been saved yet — database integration is coming soon.`,
-    })
-
     try{
       const res=await fetch("/api/studios",{
 method:"POST",
@@ -739,11 +735,7 @@ toast.error(
       </section>
 
       {/* Actions */}
-      <div className="flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-5 text-muted-foreground">
-          Frontend preview only — your listing is not saved to a database yet.
-        </p>
-
+      <div className="flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-end">
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             type="button"

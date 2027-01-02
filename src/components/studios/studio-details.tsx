@@ -19,6 +19,7 @@ import { StudioNotFound } from "@/components/studios/studio-not-found"
 import { Button } from "@/components/ui/button"
 import type { Studio } from "@/types/studio"
 import { API_BASE_URL } from "@/lib/api"
+import { authClient } from "@/lib/auth-client"
 
 type StudioDetailsProps = {
   id: string
@@ -27,10 +28,13 @@ type StudioDetailsProps = {
 type StudioPayload = Omit<Studio, "id"> & {
   id?: string
   _id?: string
+  userId?: string
 }
 
 export default function StudioDetails({ id }: StudioDetailsProps) {
+  const { data: session } = authClient.useSession()
   const [studio, setStudio] = useState<Studio | null>(null)
+  const [ownerId, setOwnerId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [missing, setMissing] = useState(false)
@@ -62,6 +66,7 @@ export default function StudioDetails({ id }: StudioDetailsProps) {
           return
         }
 
+        setOwnerId(typeof data.userId === "string" ? data.userId : null)
         setStudio({
           ...data,
           id: data.id ?? data._id ?? id,
@@ -77,6 +82,9 @@ export default function StudioDetails({ id }: StudioDetailsProps) {
   }, [id, attempt])
 
   const refetch = () => setAttempt((current) => current + 1)
+  const isOwner = Boolean(
+    session?.user?.id && ownerId && session.user.id === ownerId,
+  )
 
   return (
     <main className="flex-1">
@@ -159,9 +167,11 @@ export default function StudioDetails({ id }: StudioDetailsProps) {
                     </span>
                   </p>
 
-                  <div className="mt-4 flex sm:justify-end">
-                    <EditStudioDialog studio={studio} onUpdated={refetch} />
-                  </div>
+                  {isOwner && (
+                    <div className="mt-4 flex sm:justify-end">
+                      <EditStudioDialog studio={studio} onUpdated={refetch} />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
