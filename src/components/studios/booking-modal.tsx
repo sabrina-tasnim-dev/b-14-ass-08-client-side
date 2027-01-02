@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { CalendarDays, Clock, X } from "lucide-react"
 import { toast } from "sonner"
+import { authClient } from "@/lib/auth-client"
 import type { Studio } from "@/types/studio"
 
 function parseTimeToMinutes(value: string): number | null {
@@ -41,6 +42,7 @@ function formatHours(hours: number): string {
 
 export default function BookingModal({ studio }: { studio: Studio }) {
   const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
   const [isOpen, setIsOpen] = useState(false)
   const [date, setDate] = useState("")
   const [startTime, setStartTime] = useState("")
@@ -94,10 +96,26 @@ export default function BookingModal({ studio }: { studio: Studio }) {
     setSubmitting(false)
   }
 
+  const handleOpenBooking = () => {
+    if (isPending) return
+    if (!session?.user) {
+      toast.error("Please sign in to book a studio.")
+      router.push("/auth/sign-in")
+      return
+    }
+    setIsOpen(true)
+  }
+
   const handleBooking = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     if (!canContinue || submitting) return
+
+    if (!session?.user) {
+      closeModal()
+      router.push("/auth/sign-in")
+      return
+    }
 
     setSubmitting(true)
 
@@ -107,6 +125,13 @@ export default function BookingModal({ studio }: { studio: Studio }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ studioId: studio.id, date, startTime, endTime }),
       })
+
+      if (res.status === 401) {
+        closeModal()
+        toast.error("Please sign in to book a studio.")
+        router.push("/auth/sign-in")
+        return
+      }
 
       const data = await res.json().catch(() => null)
 
@@ -137,7 +162,7 @@ export default function BookingModal({ studio }: { studio: Studio }) {
   return (
     <>
       <button
-        onClick={() => setIsOpen(true)}
+        onClick={handleOpenBooking}
         className="w-full rounded-md bg-foreground px-5 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-80"
       >
         Book This Studio

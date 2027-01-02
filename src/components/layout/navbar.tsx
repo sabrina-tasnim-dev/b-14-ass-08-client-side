@@ -2,16 +2,16 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Aperture,
   Building2,
   CalendarCheck,
-  LayoutDashboard,
   LogOut,
   Menu,
   Plus,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,18 +37,25 @@ import {
 
 export type NavUser = { name: string; email?: string; image?: string };
 
-const links = [
+const publicLinks = [
   { href: "/", label: "Home" },
   { href: "/studios", label: "Explore Studios" },
+];
+
+const privateLinks = [
   { href: "/add-studio", label: "Add Studio" },
+  { href: "/my-listings", label: "My Listings" },
+  { href: "/my-bookings", label: "My Bookings" },
+];
+
+const secondaryLinks = [
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/#about", label: "About Us" },
 ];
 
 const accountLinks = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/studios/new", label: "Add New Studio", icon: Plus },
-  { href: "/dashboard/studios", label: "My Studio Listings", icon: Building2 },
+  { href: "/add-studio", label: "Add New Studio", icon: Plus },
+  { href: "/my-listings", label: "My Studio Listings", icon: Building2 },
   { href: "/my-bookings", label: "My Bookings", icon: CalendarCheck },
 ];
 
@@ -107,7 +114,34 @@ export function Navbar({
   onLogout?: () => void;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
+  const { data: session } = authClient.useSession();
+
+  const activeUser: NavUser | null =
+    user !== undefined
+      ? user
+      : session?.user
+        ? {
+            name: session.user.name,
+            email: session.user.email,
+            image: session.user.image ?? undefined,
+          }
+        : null;
+
+  const links = activeUser
+    ? [...publicLinks, ...privateLinks, ...secondaryLinks]
+    : [...publicLinks, ...secondaryLinks];
+
+  const handleLogout = async () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    await authClient.signOut();
+    router.push("/");
+    router.refresh();
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md">
@@ -136,7 +170,7 @@ export function Navbar({
 
         <div className="flex shrink-0 items-center gap-1.5">
           <ThemeToggle />
-          {user ? (
+          {activeUser ? (
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Account menu"
@@ -148,17 +182,17 @@ export function Navbar({
                   />
                 }
               >
-                <UserAvatar user={user} />
+                <UserAvatar user={activeUser} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-56">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="px-2 py-1.5">
                     <p className="text-sm font-medium text-foreground">
-                      {user.name}
+                      {activeUser.name}
                     </p>
-                    {user.email && (
+                    {activeUser.email && (
                       <p className="text-xs text-muted-foreground">
-                        {user.email}
+                        {activeUser.email}
                       </p>
                     )}
                   </DropdownMenuLabel>
@@ -171,7 +205,7 @@ export function Navbar({
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onLogout}>
+                <DropdownMenuItem onClick={handleLogout}>
                   <LogOut />
                   Log out
                 </DropdownMenuItem>
@@ -228,17 +262,17 @@ export function Navbar({
               </nav>
               <div className="mt-auto flex flex-col gap-4 pb-2">
                 <Separator />
-                {user ? (
+                {activeUser ? (
                   <>
                     <div className="flex items-center gap-3 px-1">
-                      <UserAvatar user={user} />
+                      <UserAvatar user={activeUser} />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">
-                          {user.name}
+                          {activeUser.name}
                         </p>
-                        {user.email && (
+                        {activeUser.email && (
                           <p className="truncate text-xs text-muted-foreground">
-                            {user.email}
+                            {activeUser.email}
                           </p>
                         )}
                       </div>
@@ -263,7 +297,7 @@ export function Navbar({
                     <Button
                       variant="ghost"
                       className="justify-start gap-2"
-                      onClick={onLogout}
+                      onClick={handleLogout}
                     >
                       <LogOut />
                       Log out

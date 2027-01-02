@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 import { Section, SectionHeading } from "@/components/home/section"
 import { AddStudioForm } from "@/components/studios/add-studio-form"
-
+import { getAuthUser } from "@/lib/api-auth"
 
 export const metadata: Metadata = {
   title: "Add New Studio | StudioSpace",
@@ -10,6 +11,11 @@ export const metadata: Metadata = {
 }
 
 export default async function AddStudioPage() {
+  const user = await getAuthUser()
+
+  if (!user) {
+    redirect("/auth/sign-in")
+  }
 
   return (
     <main className="flex-1">
