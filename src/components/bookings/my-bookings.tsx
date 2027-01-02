@@ -225,6 +225,7 @@ export function MyBookings() {
   const [error, setError] = useState("")
   const [filter, setFilter] = useState<StatusFilter>("All")
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null)
+  const [isCancelling, setIsCancelling] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -293,27 +294,51 @@ export function MyBookings() {
     [bookings, filter],
   )
 
-  const handleConfirmCancel = () => {
-    if (!bookingToCancel) return
+  const handleConfirmCancel = async () => {
+    if (!bookingToCancel || isCancelling) return
 
     const cancelledId = bookingToCancel.id
     const studio = studios.find((item) => item.id === bookingToCancel.studioId)
+    setIsCancelling(true)
 
-    setBookings((current) =>
-      current.map((booking) =>
-        booking.id === cancelledId
-          ? { ...booking, status: "Cancelled" as const }
-          : booking,
-      ),
-    )
+    try {
+      const res = await fetch(`/api/bookings/${cancelledId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Cancelled" }),
+      })
 
-    toast.success("Booking cancelled", {
-      description: studio
-        ? `Your booking for "${studio.title}" has been cancelled.`
-        : "Your booking has been cancelled.",
-    })
+      const data = (await res.json().catch(() => null)) as {
+        message?: string
+      } | null
 
-    setBookingToCancel(null)
+      if (!res.ok) {
+        throw new Error(data?.message || "Failed to cancel booking.")
+      }
+
+      setBookings((current) =>
+        current.map((booking) =>
+          booking.id === cancelledId
+            ? { ...booking, status: "Cancelled" as const }
+            : booking,
+        ),
+      )
+
+      toast.success("Booking cancelled", {
+        description: studio
+          ? `Your booking for "${studio.title}" has been cancelled.`
+          : "Your booking has been cancelled.",
+      })
+
+      setBookingToCancel(null)
+    } catch (err) {
+      console.error(err)
+      toast.error(
+        err instanceof Error ? err.message : "Failed to cancel booking.",
+      )
+    } finally {
+      setIsCancelling(false)
+    }
   }
 
   return (
@@ -463,7 +488,7 @@ export function MyBookings() {
               }"?`
             : "Cancel booking?"
         }
-        description="This marks the booking as cancelled in this local demo view only. No database record will be changed."
+        description="This will permanently cancel your pending booking. You can book another available time slot anytime."
         confirmLabel="Cancel Booking"
         cancelLabel="Keep Booking"
         onConfirm={handleConfirmCancel}

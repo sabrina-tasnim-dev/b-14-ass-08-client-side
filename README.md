@@ -2,7 +2,7 @@
 
 StudioSpace is a peer-to-peer creative workspace marketplace where creators can discover, explore, and book professional studios for photography, filmmaking, podcasting, music production, and other creative activities.
 
-**Live Website:** [Add Production URL]
+**Live Website:** [https://ass-08-client-side.vercel.app]
 
 ## Key Features
 
@@ -29,13 +29,13 @@ StudioSpace is a peer-to-peer creative workspace marketplace where creators can 
 1. Clone the repository:
 
    ```bash
-   git clone [CLIENT_REPOSITORY_URL]
+   git clone [https://github.com/sabrina-tasnim-dev/b-14-ass-08-client-side]
    ```
 
 2. Navigate to the project directory:
 
    ```bash
-   cd [CLIENT_FOLDER]
+   cd [cd /d/projects/B-14-Assignment-08/client-side]
    ```
 
 3. Install dependencies:
@@ -56,11 +56,12 @@ StudioSpace is a peer-to-peer creative workspace marketplace where creators can 
 
 ## Examiner Test Credentials
 
-- **Admin Email:** [Add if available]
-- **Admin Password:** [Add if available]
-- **User Email:** [Add if available]
-- **User Password:** [Add if available]
+- ## Demo Credentials
 
+- **Admin Email:** Shared privately with the evaluator
+- **Admin Password:** Shared privately with the evaluator
+- **User Email:** Shared privately with the evaluator
+- **User Password:** Shared privately with the evaluator
 ## Project Structure
 
 The application uses the Next.js App Router architecture with separate components, pages, authentication utilities, and API integration modules.
